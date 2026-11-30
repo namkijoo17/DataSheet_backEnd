@@ -4,6 +4,7 @@ import com.datasheet.backend.inspection.dto.InspectionAnswerRequest;
 import com.datasheet.backend.inspection.dto.InspectionDetailResponse;
 import com.datasheet.backend.inspection.dto.InspectionRecheckRequest;
 import com.datasheet.backend.inspection.dto.InspectionRecheckResponse;
+import com.datasheet.backend.inspection.dto.InspectionRecheckResultRequest;
 import com.datasheet.backend.inspection.dto.InspectionStartRequest;
 import com.datasheet.backend.inspection.dto.InspectionSummaryResponse;
 import com.datasheet.backend.security.CustomUserDetails;
@@ -51,13 +52,31 @@ public class InspectionController {
 				.body(inspectionService.start(principal.getUser().getId(), request));
 	}
 
-	@Operation(summary = "내 검사 목록", description = "기본값은 진행 중(IN_PROGRESS) 검사입니다.")
+	@Operation(summary = "내 검사 목록", description = "기본값은 진행 중(IN_PROGRESS) 검사입니다. status 는 쉼표로 여러 개(IN_PROGRESS,ON_HOLD) 지정할 수 있습니다.")
 	@GetMapping
 	public ResponseEntity<List<InspectionSummaryResponse>> list(
 			@AuthenticationPrincipal CustomUserDetails principal,
-			@RequestParam(defaultValue = "IN_PROGRESS") InspectionStatus status
+			@RequestParam(defaultValue = "IN_PROGRESS") List<InspectionStatus> status
 	) {
 		return ResponseEntity.ok(inspectionService.list(principal.getUser().getId(), status));
+	}
+
+	@Operation(summary = "검사 보류", description = "검사 상태를 보류(ON_HOLD)로 바꿉니다. 입력한 내용은 유지됩니다.")
+	@PostMapping("/{id}/hold")
+	public ResponseEntity<InspectionDetailResponse> hold(
+			@AuthenticationPrincipal CustomUserDetails principal,
+			@PathVariable Long id
+	) {
+		return ResponseEntity.ok(inspectionService.hold(principal.getUser().getId(), id));
+	}
+
+	@Operation(summary = "보류 검사 이어하기", description = "보류(ON_HOLD)된 검사를 진행 중(IN_PROGRESS)으로 되돌립니다.")
+	@PostMapping("/{id}/resume")
+	public ResponseEntity<InspectionDetailResponse> resume(
+			@AuthenticationPrincipal CustomUserDetails principal,
+			@PathVariable Long id
+	) {
+		return ResponseEntity.ok(inspectionService.resume(principal.getUser().getId(), id));
 	}
 
 	@Operation(summary = "검사 상세", description = "기본정보와 항목별 저장된 답변을 반환합니다. (이어하기용)")
@@ -91,7 +110,21 @@ public class InspectionController {
 		inspectionService.saveAnswer(principal.getUser().getId(), id, itemId, request);
 	}
 
-	@Operation(summary = "항목 재검사 사유 기록", description = "항목을 다시 검사하기 전에 사유를 기록하고 저장된 답변을 지웁니다.")
+	@Operation(summary = "재검사 후 값 기록", description = "항목의 가장 최근 재검사 이력에 재검사 후 입력된 값(요약)을 기록합니다.")
+	@PutMapping("/{id}/rechecks/{itemId}/result")
+	public InspectionRecheckResponse recordRecheckResult(
+			@AuthenticationPrincipal CustomUserDetails principal,
+			@PathVariable Long id,
+			@PathVariable Long itemId,
+			@Valid @RequestBody InspectionRecheckResultRequest request
+	) {
+		return inspectionService.recordRecheckResult(principal.getUser().getId(), id, itemId, request);
+	}
+
+	@Operation(
+			summary = "항목 재검사 사유 기록",
+			description = "항목을 다시 검사하기 전에 사유를 기록합니다. keepPrevious=false 면 저장된 답변을 지우고, true 면 이전 값을 유지합니다."
+	)
 	@PostMapping("/{id}/rechecks/{itemId}")
 	public ResponseEntity<InspectionRecheckResponse> recordRecheck(
 			@AuthenticationPrincipal CustomUserDetails principal,

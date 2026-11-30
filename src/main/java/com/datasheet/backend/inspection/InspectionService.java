@@ -10,6 +10,7 @@ import com.datasheet.backend.inspection.dto.InspectionBasicRequest;
 import com.datasheet.backend.inspection.dto.InspectionDetailResponse;
 import com.datasheet.backend.inspection.dto.InspectionRecheckRequest;
 import com.datasheet.backend.inspection.dto.InspectionRecheckResponse;
+import com.datasheet.backend.inspection.dto.InspectionRecheckResultRequest;
 import com.datasheet.backend.inspection.dto.InspectionStartRequest;
 import com.datasheet.backend.inspection.dto.InspectionSummaryResponse;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -63,10 +65,26 @@ public class InspectionService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<InspectionSummaryResponse> list(Long userId, InspectionStatus status) {
-		return inspectionRepository.findByUserAndStatus(userId, status).stream()
+	public List<InspectionSummaryResponse> list(Long userId, Collection<InspectionStatus> statuses) {
+		return inspectionRepository.findByUserAndStatuses(userId, statuses).stream()
 				.map(this::toSummary)
 				.toList();
+	}
+
+	/** 보류: 검사 상태를 보류(ON_HOLD)로 바꾼다. 입력한 내용은 그대로 보관된다. */
+	@Transactional
+	public InspectionDetailResponse hold(Long userId, Long id) {
+		Inspection inspection = requireEditable(userId, id);
+		inspection.hold();
+		return InspectionDetailResponse.from(inspection);
+	}
+
+	/** 보류된 검사를 이어하기: 진행 중(IN_PROGRESS)으로 되돌린다. */
+	@Transactional
+	public InspectionDetailResponse resume(Long userId, Long id) {
+		Inspection inspection = requireEditable(userId, id);
+		inspection.resume();
+		return InspectionDetailResponse.from(inspection);
 	}
 
 	@Transactional(readOnly = true)
@@ -106,7 +124,9 @@ public class InspectionService {
 	}
 
 	/**
-	 * 항목 재검사 사유를 기록하고, 저장돼 있던 해당 항목 답변을 지운다.
+	 * 항목 재검사 사유(와 이전 값 요약)를 기록한다.
+	 * 이전값 초기화(keepPrevious=false)면 저장돼 있던 해당 항목 답변도 함께 지우고,
+	 * 이전값 유지(keepPrevious=true)면 답변을 그대로 둔다.
 	 * (답변 삭제는 화면의 자동 저장으로도 이뤄지지만, 이력과 삭제가 어긋나지 않도록 함께 처리한다.)
 	 */
 	@Transactional
@@ -121,13 +141,38 @@ public class InspectionService {
 				itemId,
 				blankToNull(request.getItemLabel()),
 				request.getReason().trim(),
-				blankToNull(request.getPreviousSummary())
+				blankToNull(request.getPreviousSummary()),
+				request.isKeepPrevious()
 		);
-		InspectionAnswer answer = inspection.findAnswer(itemId);
-		if (answer != null) {
-			inspection.removeAnswer(answer);
+		if (!request.isKeepPrevious()) {
+			InspectionAnswer answer = inspection.findAnswer(itemId);
+			if (answer != null) {
+				inspection.removeAnswer(answer);
+			}
 		}
 		inspectionRepository.flush();
+		return InspectionRecheckResponse.from(recheck);
+	}
+
+	/** 재검사 후 입력된 값(요약)을 가장 최근 재검사 이력에 기록한다. (이전/이후 값 비교용) */
+	@Transactional
+	public InspectionRecheckResponse recordRecheckResult(
+			Long userId,
+			Long id,
+			Long itemId,
+			InspectionRecheckResultRequest request
+	) {
+		Inspection inspection = requireEditable(userId, id);
+		InspectionRecheck recheck = inspection.findLatestRecheck(itemId);
+		if (recheck == null) {
+			throw new BusinessException(
+					"RECHECK_NOT_FOUND",
+					"재검사 이력을 찾을 수 없습니다.",
+					HttpStatus.NOT_FOUND
+			);
+		}
+		recheck.updateAfterSummary(blankToNull(request.getAfterSummary()));
+		inspection.touch();
 		return InspectionRecheckResponse.from(recheck);
 	}
 

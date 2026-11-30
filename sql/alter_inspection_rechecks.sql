@@ -8,6 +8,9 @@ BEGIN
         item_label          NVARCHAR(200) NULL,
         reason              NVARCHAR(200) NOT NULL,
         previous_summary    NVARCHAR(300) NULL,
+        keep_previous       BIT NOT NULL CONSTRAINT DF_inspection_rechecks_keep_previous DEFAULT (0),
+        after_summary       NVARCHAR(300) NULL,
+        after_at            DATETIME2 NULL,
         inspector           NVARCHAR(100) NULL,
         created_at          DATETIME2 NOT NULL CONSTRAINT DF_inspection_rechecks_created_at DEFAULT (SYSUTCDATETIME()),
         CONSTRAINT FK_inspection_rechecks_inspection FOREIGN KEY (inspection_id)

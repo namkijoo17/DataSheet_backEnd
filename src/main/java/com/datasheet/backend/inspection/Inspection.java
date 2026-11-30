@@ -190,14 +190,26 @@ public class Inspection {
 			Long datasheetItemId,
 			String itemLabel,
 			String reason,
-			String previousSummary
+			String previousSummary,
+			boolean keepPrevious
 	) {
 		InspectionRecheck recheck = new InspectionRecheck(
-				this, datasheetItemId, itemLabel, reason, previousSummary, inspector
+				this, datasheetItemId, itemLabel, reason, previousSummary, keepPrevious, inspector
 		);
 		rechecks.add(recheck);
 		touch();
 		return recheck;
+	}
+
+	/** 해당 항목의 가장 최근 재검사 이력 (없으면 null) */
+	public InspectionRecheck findLatestRecheck(Long datasheetItemId) {
+		InspectionRecheck latest = null;
+		for (InspectionRecheck recheck : rechecks) {
+			if (recheck.getDatasheetItemId().equals(datasheetItemId)) {
+				latest = recheck;
+			}
+		}
+		return latest;
 	}
 
 	public void complete(
@@ -218,8 +230,25 @@ public class Inspection {
 		touch();
 	}
 
+	/** 완료되지 않은 검사(진행 중·보류)만 수정할 수 있다 */
 	public boolean isEditable() {
-		return status == InspectionStatus.IN_PROGRESS;
+		return status != InspectionStatus.COMPLETED;
+	}
+
+	/** 보류: 입력은 그대로 두고 상태만 보류로 바꾼다 */
+	public void hold() {
+		if (status == InspectionStatus.IN_PROGRESS) {
+			status = InspectionStatus.ON_HOLD;
+			touch();
+		}
+	}
+
+	/** 보류된 검사를 이어서 진행 중으로 되돌린다 */
+	public void resume() {
+		if (status == InspectionStatus.ON_HOLD) {
+			status = InspectionStatus.IN_PROGRESS;
+			touch();
+		}
 	}
 
 	public void touch() {

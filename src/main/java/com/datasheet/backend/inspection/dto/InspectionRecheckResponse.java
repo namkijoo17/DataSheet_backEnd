@@ -14,6 +14,11 @@ public class InspectionRecheckResponse {
 	private String itemLabel;
 	private String reason;
 	private String previousSummary;
+	/** 이전 값 유지 여부 (false 면 초기화 후 재검사) */
+	private boolean keepPrevious;
+	/** 재검사 후 값 요약 (아직 입력 전이면 null) */
+	private String afterSummary;
+	private LocalDateTime afterAt;
 	private String inspector;
 	private LocalDateTime createdAt;
 
@@ -23,6 +28,9 @@ public class InspectionRecheckResponse {
 				.itemLabel(recheck.getItemLabel())
 				.reason(recheck.getReason())
 				.previousSummary(recheck.getPreviousSummary())
+				.keepPrevious(recheck.isKeepPrevious())
+				.afterSummary(recheck.getAfterSummary())
+				.afterAt(recheck.getAfterAt())
 				.inspector(recheck.getInspector())
 				.createdAt(recheck.getCreatedAt())
 				.build();

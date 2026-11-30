@@ -22,4 +22,7 @@ public class InspectionRecheckRequest {
 	/** 다시 검사하기 전 입력값 요약 */
 	@Size(max = 300)
 	private String previousSummary;
+
+	/** true: 이전 값 유지 / false: 이전 값 초기화(기본) */
+	private boolean keepPrevious;
 }

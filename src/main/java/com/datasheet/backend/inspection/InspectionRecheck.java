@@ -43,6 +43,18 @@ public class InspectionRecheck {
 	@Column(name = "previous_summary", length = 300, columnDefinition = "nvarchar(300)")
 	private String previousSummary;
 
+	/** true: 이전 값을 유지한 채 재검사 / false: 이전 값을 초기화하고 재검사 */
+	@Column(name = "keep_previous", nullable = false)
+	private boolean keepPrevious;
+
+	/** 재검사 후 입력된 값 요약 (이전값 유지면 처음엔 이전 값과 같고, 값을 고치면 갱신된다) */
+	@Column(name = "after_summary", length = 300, columnDefinition = "nvarchar(300)")
+	private String afterSummary;
+
+	/** 재검사 후 값이 마지막으로 갱신된 시각 */
+	@Column(name = "after_at")
+	private LocalDateTime afterAt;
+
 	@Column(length = 100, columnDefinition = "nvarchar(100)")
 	private String inspector;
 
@@ -55,6 +67,7 @@ public class InspectionRecheck {
 			String itemLabel,
 			String reason,
 			String previousSummary,
+			boolean keepPrevious,
 			String inspector
 	) {
 		this.inspection = inspection;
@@ -62,7 +75,18 @@ public class InspectionRecheck {
 		this.itemLabel = itemLabel;
 		this.reason = reason;
 		this.previousSummary = previousSummary;
+		this.keepPrevious = keepPrevious;
 		this.inspector = inspector;
 		this.createdAt = LocalDateTime.now();
+		if (keepPrevious) {
+			this.afterSummary = previousSummary;
+			this.afterAt = this.createdAt;
+		}
+	}
+
+	/** 재검사 후 입력값(요약)을 기록한다 */
+	public void updateAfterSummary(String afterSummary) {
+		this.afterSummary = afterSummary;
+		this.afterAt = LocalDateTime.now();
 	}
 }
