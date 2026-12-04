@@ -173,7 +173,7 @@ public class InspectionController {
 				.body(result.resource());
 	}
 
-	@Operation(summary = "진행 중 검사 삭제", description = "완료되지 않은 검사를 삭제합니다.")
+	@Operation(summary = "진행 중·보류 검사 삭제", description = "완료되지 않은 검사(진행 중·보류)를 삭제합니다.")
 	@DeleteMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void discard(
