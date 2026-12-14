@@ -34,4 +34,8 @@ public class InspectionAnswerRequest {
 
 	/** NG 발생 시각 (yyyy-MM-dd'T'HH:mm:ss, 서버 로컬 시간) */
 	private LocalDateTime ngOccurredAt;
+
+	/** NG 팝업에서 고른 사유 */
+	@Size(max = 200)
+	private String ngReason;
 }

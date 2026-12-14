@@ -52,6 +52,10 @@ public class DatasheetItemUpsertRequest {
 	/** OK 판정 시 다음 항목으로 넘어갈지. 생략하면 기존처럼 넘어간다. */
 	private boolean advanceOnOk = true;
 
+	/** NG 팝업에서 고를 사유. 비어 있으면 사유 선택을 묻지 않는다. null 이면 기존 목록을 유지한다. */
+	@Size(max = 20)
+	private List<@Size(max = 100) String> ngReasons;
+
 	@Size(max = 500)
 	private String formula;
 

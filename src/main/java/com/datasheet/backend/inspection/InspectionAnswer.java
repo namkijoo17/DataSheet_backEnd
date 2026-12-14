@@ -60,6 +60,10 @@ public class InspectionAnswer {
 	@Column(name = "ng_occurred_at")
 	private LocalDateTime ngOccurredAt;
 
+	/** NG 팝업에서 고른 사유 */
+	@Column(name = "ng_reason", length = 200, columnDefinition = "nvarchar(200)")
+	private String ngReason;
+
 	@ElementCollection(fetch = FetchType.EAGER)
 	@CollectionTable(name = "inspection_answer_slot_values", joinColumns = @JoinColumn(name = "answer_id"))
 	@MapKeyColumn(name = "slot_index")
@@ -82,7 +86,8 @@ public class InspectionAnswer {
 			String judgment,
 			Map<Integer, String> slotValues,
 			NgAction ngAction,
-			LocalDateTime ngOccurredAt
+			LocalDateTime ngOccurredAt,
+			String ngReason
 	) {
 		this.skipped = skipped;
 		this.value = value;
@@ -90,6 +95,7 @@ public class InspectionAnswer {
 		this.judgment = judgment;
 		this.ngAction = ngAction;
 		this.ngOccurredAt = ngAction != null ? ngOccurredAt : null;
+		this.ngReason = ngAction != null ? ngReason : null;
 		this.slotValues.clear();
 		if (slotValues != null) {
 			slotValues.forEach((key, val) -> {

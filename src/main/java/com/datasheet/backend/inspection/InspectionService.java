@@ -118,7 +118,8 @@ public class InspectionService {
 				skipped ? null : request.getJudgment(),
 				skipped ? null : request.getSlotValues(),
 				skipped ? null : request.getNgAction(),
-				request.getNgOccurredAt()
+				request.getNgOccurredAt(),
+				skipped ? null : blankToNull(request.getNgReason())
 		);
 		inspection.touch();
 	}

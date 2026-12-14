@@ -183,6 +183,9 @@ public class DatasheetService {
 				.sortOrder(sortOrder)
 				.build();
 
+		if (request.getNgReasons() != null) {
+			item.replaceNgReasons(request.getNgReasons());
+		}
 		replaceSlots(item, request.getSlots());
 		replaceRangeRules(item, request.getRangeRules());
 		sheet.addItem(item);
@@ -224,6 +227,9 @@ public class DatasheetService {
 				request.getPosWidth(),
 				request.getPosHeight()
 		);
+		if (request.getNgReasons() != null) {
+			item.replaceNgReasons(request.getNgReasons());
+		}
 		replaceSlots(item, request.getSlots());
 		replaceRangeRules(item, request.getRangeRules());
 		datasheetRepository.flush();

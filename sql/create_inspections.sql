@@ -60,6 +60,7 @@ BEGIN
         judgment            VARCHAR(10) NULL,
         ng_action           VARCHAR(20) NULL,
         ng_occurred_at      DATETIME2 NULL,
+        ng_reason           NVARCHAR(200) NULL,
         updated_at          DATETIME2 NOT NULL CONSTRAINT DF_inspection_answers_updated_at DEFAULT (SYSUTCDATETIME()),
         CONSTRAINT FK_inspection_answers_inspection FOREIGN KEY (inspection_id)
             REFERENCES inspections(id) ON DELETE CASCADE,

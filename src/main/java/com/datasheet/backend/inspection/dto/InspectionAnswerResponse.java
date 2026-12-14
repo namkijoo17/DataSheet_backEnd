@@ -20,6 +20,7 @@ public class InspectionAnswerResponse {
 	private Map<Integer, String> slotValues;
 	private String ngAction;
 	private LocalDateTime ngOccurredAt;
+	private String ngReason;
 
 	public static InspectionAnswerResponse from(InspectionAnswer answer) {
 		return InspectionAnswerResponse.builder()
@@ -31,6 +32,7 @@ public class InspectionAnswerResponse {
 				.slotValues(new LinkedHashMap<>(answer.getSlotValues()))
 				.ngAction(answer.getNgAction() != null ? answer.getNgAction().name() : null)
 				.ngOccurredAt(answer.getNgOccurredAt())
+				.ngReason(answer.getNgReason())
 				.build();
 	}
 }

@@ -25,7 +25,10 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 @Entity
@@ -92,6 +95,10 @@ public class DatasheetItem {
 	/** true = OK 판정 시 다음 항목으로 자동 이동 */
 	@Column(name = "advance_on_ok", nullable = false)
 	private boolean advanceOnOk = true;
+
+	/** NG 팝업에서 고를 사유. 줄바꿈으로 구분한다. */
+	@Column(name = "ng_reasons", length = 4000, columnDefinition = "nvarchar(4000)")
+	private String ngReasons;
 
 	@Column(length = 500, columnDefinition = "nvarchar(500)")
 	private String formula;
@@ -256,6 +263,35 @@ public class DatasheetItem {
 
 	public void updateSortOrder(int sortOrder) {
 		this.sortOrder = sortOrder;
+	}
+
+	/** NG 팝업 사유 목록. 비어 있으면 팝업에서 사유를 묻지 않는다. */
+	public List<String> ngReasonList() {
+		if (ngReasons == null || ngReasons.isBlank()) {
+			return List.of();
+		}
+		return Arrays.stream(ngReasons.split("\\R"))
+				.map(String::trim)
+				.filter(reason -> !reason.isEmpty())
+				.toList();
+	}
+
+	public void replaceNgReasons(List<String> reasons) {
+		if (reasons == null || reasons.isEmpty()) {
+			this.ngReasons = null;
+			return;
+		}
+		List<String> cleaned = new ArrayList<>();
+		for (String reason : reasons) {
+			if (reason == null || cleaned.size() >= 20) {
+				continue;
+			}
+			String trimmed = reason.trim().replace('\n', ' ').replace('\r', ' ');
+			if (!trimmed.isEmpty()) {
+				cleaned.add(trimmed.length() > 100 ? trimmed.substring(0, 100) : trimmed);
+			}
+		}
+		this.ngReasons = cleaned.isEmpty() ? null : String.join("\n", cleaned);
 	}
 
 	@PrePersist

@@ -31,6 +31,8 @@ public class DatasheetItemResponse {
 	private boolean skippable;
 	/** true = OK 판정 시 다음 항목으로 자동 이동 */
 	private boolean advanceOnOk;
+	/** NG 팝업에서 고를 사유 */
+	private List<String> ngReasons;
 	private String formula;
 	private String specDescription;
 	private int pdfPage;
@@ -63,6 +65,7 @@ public class DatasheetItemResponse {
 				.required(item.isRequired())
 				.skippable(item.isSkippable())
 				.advanceOnOk(item.isAdvanceOnOk())
+				.ngReasons(item.ngReasonList())
 				.formula(item.getFormula())
 				.specDescription(item.getSpecDescription())
 				.pdfPage(item.getPdfPage())
