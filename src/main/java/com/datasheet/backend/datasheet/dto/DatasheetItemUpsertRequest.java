@@ -49,6 +49,9 @@ public class DatasheetItemUpsertRequest {
 
 	private boolean skippable = false;
 
+	/** OK 판정 시 다음 항목으로 넘어갈지. 생략하면 기존처럼 넘어간다. */
+	private boolean advanceOnOk = true;
+
 	@Size(max = 500)
 	private String formula;
 

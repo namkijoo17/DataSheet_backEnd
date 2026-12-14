@@ -172,6 +172,7 @@ public class DatasheetService {
 				.allowNegative(request.isAllowNegative())
 				.required(request.isRequired())
 				.skippable(request.isSkippable())
+				.advanceOnOk(request.isAdvanceOnOk())
 				.formula(request.getFormula())
 				.specDescription(blankToNull(request.getSpecDescription()))
 				.pdfPage(request.getPdfPage())
@@ -211,6 +212,7 @@ public class DatasheetService {
 				request.isAllowNegative(),
 				request.isRequired(),
 				request.isSkippable(),
+				request.isAdvanceOnOk(),
 				request.getFormula(),
 				blankToNull(request.getSpecDescription()),
 				sortOrder

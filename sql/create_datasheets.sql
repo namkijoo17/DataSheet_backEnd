@@ -34,6 +34,8 @@ BEGIN
         allow_negative      BIT NOT NULL CONSTRAINT DF_datasheet_items_allow_negative DEFAULT (0),
         required            BIT NOT NULL CONSTRAINT DF_datasheet_items_required DEFAULT (1),
         skippable           BIT NOT NULL CONSTRAINT DF_datasheet_items_skippable DEFAULT (0),
+        -- OK 판정 시 다음 항목으로 자동 이동. 1=넘어감, 0=현재 항목에 머무름
+        advance_on_ok       BIT NOT NULL CONSTRAINT DF_datasheet_items_advance_on_ok DEFAULT (1),
         formula             NVARCHAR(500) NULL,
         spec_description    NVARCHAR(500) NULL,
         pdf_page            INT NOT NULL CONSTRAINT DF_datasheet_items_pdf_page DEFAULT (1),

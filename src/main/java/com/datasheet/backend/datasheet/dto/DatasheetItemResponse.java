@@ -29,6 +29,8 @@ public class DatasheetItemResponse {
 	private boolean allowNegative;
 	private boolean required;
 	private boolean skippable;
+	/** true = OK 판정 시 다음 항목으로 자동 이동 */
+	private boolean advanceOnOk;
 	private String formula;
 	private String specDescription;
 	private int pdfPage;
@@ -60,6 +62,7 @@ public class DatasheetItemResponse {
 				.allowNegative(item.isAllowNegative())
 				.required(item.isRequired())
 				.skippable(item.isSkippable())
+				.advanceOnOk(item.isAdvanceOnOk())
 				.formula(item.getFormula())
 				.specDescription(item.getSpecDescription())
 				.pdfPage(item.getPdfPage())

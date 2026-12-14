@@ -89,6 +89,10 @@ public class DatasheetItem {
 	@Column(nullable = false)
 	private boolean skippable = false;
 
+	/** true = OK 판정 시 다음 항목으로 자동 이동 */
+	@Column(name = "advance_on_ok", nullable = false)
+	private boolean advanceOnOk = true;
+
 	@Column(length = 500, columnDefinition = "nvarchar(500)")
 	private String formula;
 
@@ -145,6 +149,7 @@ public class DatasheetItem {
 			boolean allowNegative,
 			boolean required,
 			boolean skippable,
+			boolean advanceOnOk,
 			String formula,
 			String specDescription,
 			int pdfPage,
@@ -168,6 +173,7 @@ public class DatasheetItem {
 		this.allowNegative = allowNegative;
 		this.required = required;
 		this.skippable = skippable;
+		this.advanceOnOk = advanceOnOk;
 		this.formula = formula;
 		this.specDescription = specDescription;
 		this.pdfPage = pdfPage;
@@ -210,6 +216,7 @@ public class DatasheetItem {
 			boolean allowNegative,
 			boolean required,
 			boolean skippable,
+			boolean advanceOnOk,
 			String formula,
 			String specDescription,
 			int sortOrder
@@ -227,6 +234,7 @@ public class DatasheetItem {
 		this.allowNegative = allowNegative;
 		this.required = required;
 		this.skippable = skippable;
+		this.advanceOnOk = advanceOnOk;
 		this.formula = formula;
 		this.specDescription = specDescription;
 		this.sortOrder = sortOrder;
