@@ -52,6 +52,11 @@ public class DatasheetItemUpsertRequest {
 	/** OK 판정 시 다음 항목으로 넘어갈지. 생략하면 기존처럼 넘어간다. */
 	private boolean advanceOnOk = true;
 
+	/** 이 기준 항목의 슬롯이 선택됐을 때만 검사에 넣는다. 둘 다 없으면 항상 검사 */
+	private Long activeWhenItemId;
+
+	private Integer activeWhenSlotIndex;
+
 	/** NG 팝업에서 고를 사유. 비어 있으면 사유 선택을 묻지 않는다. null 이면 기존 목록을 유지한다. */
 	@Size(max = 20)
 	private List<@Size(max = 100) String> ngReasons;
@@ -75,6 +80,17 @@ public class DatasheetItemUpsertRequest {
 	private BigDecimal posWidth;
 
 	private BigDecimal posHeight;
+
+	/** 같은 값을 한 번 더 적을 위치. 셋 다 없으면 두 번째 위치를 지운다. */
+	private Integer pdfPage2;
+
+	private BigDecimal posX2;
+
+	private BigDecimal posY2;
+
+	private BigDecimal posWidth2;
+
+	private BigDecimal posHeight2;
 
 	@Valid
 	private List<DatasheetItemSlotRequest> slots = new ArrayList<>();

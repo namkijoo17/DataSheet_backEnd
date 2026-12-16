@@ -36,6 +36,9 @@ BEGIN
         skippable           BIT NOT NULL CONSTRAINT DF_datasheet_items_skippable DEFAULT (0),
         -- OK 판정 시 다음 항목으로 자동 이동. 1=넘어감, 0=현재 항목에 머무름
         advance_on_ok       BIT NOT NULL CONSTRAINT DF_datasheet_items_advance_on_ok DEFAULT (1),
+        -- 이 항목이 검사에 들어가는 조건. 기준 항목에서 해당 슬롯이 선택된 때만 필수
+        active_when_item_id     BIGINT NULL,
+        active_when_slot_index  INT NULL,
         -- NG 팝업 사유. 줄바꿈으로 구분
         ng_reasons          NVARCHAR(4000) NULL,
         formula             NVARCHAR(500) NULL,
@@ -45,6 +48,12 @@ BEGIN
         pos_y               DECIMAL(10,2) NOT NULL,
         pos_width           DECIMAL(10,2) NULL,
         pos_height          DECIMAL(10,2) NULL,
+        -- 같은 값을 한 번 더 적을 위치. 없으면 NULL
+        pdf_page_2          INT NULL,
+        pos_x_2             DECIMAL(10,2) NULL,
+        pos_y_2             DECIMAL(10,2) NULL,
+        pos_width_2         DECIMAL(10,2) NULL,
+        pos_height_2        DECIMAL(10,2) NULL,
         sort_order          INT NOT NULL CONSTRAINT DF_datasheet_items_sort_order DEFAULT (0),
         created_at          DATETIME2 NOT NULL CONSTRAINT DF_datasheet_items_created_at DEFAULT (SYSUTCDATETIME()),
         updated_at          DATETIME2 NOT NULL CONSTRAINT DF_datasheet_items_updated_at DEFAULT (SYSUTCDATETIME()),

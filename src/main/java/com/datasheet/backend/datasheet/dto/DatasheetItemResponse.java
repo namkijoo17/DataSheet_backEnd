@@ -31,6 +31,9 @@ public class DatasheetItemResponse {
 	private boolean skippable;
 	/** true = OK 판정 시 다음 항목으로 자동 이동 */
 	private boolean advanceOnOk;
+	/** 기준 항목에서 이 슬롯이 선택됐을 때만 검사 대상. 없으면 항상 */
+	private Long activeWhenItemId;
+	private Integer activeWhenSlotIndex;
 	/** NG 팝업에서 고를 사유 */
 	private List<String> ngReasons;
 	private String formula;
@@ -40,6 +43,12 @@ public class DatasheetItemResponse {
 	private BigDecimal posY;
 	private BigDecimal posWidth;
 	private BigDecimal posHeight;
+	/** 같은 값을 한 번 더 적을 위치. 없으면 null */
+	private Integer pdfPage2;
+	private BigDecimal posX2;
+	private BigDecimal posY2;
+	private BigDecimal posWidth2;
+	private BigDecimal posHeight2;
 	private int sortOrder;
 	/** 배열일 때 요소별 PDF 좌표 (단일이면 빈 배열) */
 	private List<DatasheetItemSlotResponse> slots;
@@ -65,6 +74,8 @@ public class DatasheetItemResponse {
 				.required(item.isRequired())
 				.skippable(item.isSkippable())
 				.advanceOnOk(item.isAdvanceOnOk())
+				.activeWhenItemId(item.getActiveWhenItemId())
+				.activeWhenSlotIndex(item.getActiveWhenSlotIndex())
 				.ngReasons(item.ngReasonList())
 				.formula(item.getFormula())
 				.specDescription(item.getSpecDescription())
@@ -73,6 +84,11 @@ public class DatasheetItemResponse {
 				.posY(item.getPosY())
 				.posWidth(item.getPosWidth())
 				.posHeight(item.getPosHeight())
+				.pdfPage2(item.getPdfPage2())
+				.posX2(item.getPosX2())
+				.posY2(item.getPosY2())
+				.posWidth2(item.getPosWidth2())
+				.posHeight2(item.getPosHeight2())
 				.sortOrder(item.getSortOrder())
 				.slots(item.getSlots().stream().map(DatasheetItemSlotResponse::from).toList())
 				.rangeRules(item.getRangeRules().stream().map(DatasheetItemRangeRuleResponse::from).toList())

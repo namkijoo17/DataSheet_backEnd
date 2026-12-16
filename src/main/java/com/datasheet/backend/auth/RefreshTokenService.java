@@ -12,17 +12,25 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
 public class RefreshTokenService {
 
+	private static final Duration ROTATION_GRACE = Duration.ofSeconds(15);
+
 	private final RefreshTokenRepository refreshTokenRepository;
 	private final JwtService jwtService;
 	private final SecureRandom secureRandom = new SecureRandom();
+	/** 방금 회전으로 폐기한 토큰. 겹친 갱신 요청은 이 시간 동안 로그아웃하지 않는다. */
+	private final Map<String, Instant> recentlyRotated = new ConcurrentHashMap<>();
 
 	@Transactional
 	public String issue(User user) {
@@ -41,7 +49,8 @@ public class RefreshTokenService {
 
 	@Transactional
 	public User rotateAndGetUser(String rawToken) {
-		RefreshToken stored = refreshTokenRepository.findByTokenHash(hash(rawToken))
+		String tokenHash = hash(rawToken);
+		RefreshToken stored = refreshTokenRepository.findByTokenHash(tokenHash)
 				.orElseThrow(() -> new BusinessException(
 						"INVALID_REFRESH_TOKEN",
 						"유효하지 않은 Refresh Token입니다.",
@@ -49,13 +58,24 @@ public class RefreshTokenService {
 				));
 
 		if (!stored.isUsable()) {
-			throw new BusinessException(
-					"INVALID_REFRESH_TOKEN",
-					"만료되었거나 폐기된 Refresh Token입니다.",
-					HttpStatus.UNAUTHORIZED
-			);
+			boolean expired = !stored.getExpiresAt().isAfter(LocalDateTime.now());
+			if (expired || !reusedAfterRotation(tokenHash)) {
+				throw new BusinessException(
+						"INVALID_REFRESH_TOKEN",
+						"만료되었거나 폐기된 Refresh Token입니다.",
+						HttpStatus.UNAUTHORIZED
+				);
+			}
+			return requireActiveUser(stored);
 		}
 
+		User user = requireActiveUser(stored);
+		recentlyRotated.put(tokenHash, Instant.now());
+		stored.revoke();
+		return user;
+	}
+
+	private User requireActiveUser(RefreshToken stored) {
 		User user = stored.getUser();
 		if (!user.isActive() || user.isLocked()) {
 			stored.revoke();
@@ -65,8 +85,6 @@ public class RefreshTokenService {
 					HttpStatus.FORBIDDEN
 			);
 		}
-
-		stored.revoke();
 		return user;
 	}
 
@@ -82,6 +100,18 @@ public class RefreshTokenService {
 	@Transactional
 	public void revokeAllForUser(Long userId) {
 		refreshTokenRepository.revokeAllByUserId(userId);
+	}
+
+	private boolean reusedAfterRotation(String tokenHash) {
+		Instant rotatedAt = recentlyRotated.get(tokenHash);
+		if (rotatedAt == null) {
+			return false;
+		}
+		if (rotatedAt.plus(ROTATION_GRACE).isBefore(Instant.now())) {
+			recentlyRotated.remove(tokenHash);
+			return false;
+		}
+		return true;
 	}
 
 	private String generateRawToken() {

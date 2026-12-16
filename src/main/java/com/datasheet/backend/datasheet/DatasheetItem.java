@@ -96,6 +96,13 @@ public class DatasheetItem {
 	@Column(name = "advance_on_ok", nullable = false)
 	private boolean advanceOnOk = true;
 
+	/** 기준 항목. 이 항목의 해당 슬롯이 선택됐을 때만 검사 대상 */
+	@Column(name = "active_when_item_id")
+	private Long activeWhenItemId;
+
+	@Column(name = "active_when_slot_index")
+	private Integer activeWhenSlotIndex;
+
 	/** NG 팝업에서 고를 사유. 줄바꿈으로 구분한다. */
 	@Column(name = "ng_reasons", length = 4000, columnDefinition = "nvarchar(4000)")
 	private String ngReasons;
@@ -121,6 +128,22 @@ public class DatasheetItem {
 
 	@Column(name = "pos_height", precision = 10, scale = 2)
 	private BigDecimal posHeight;
+
+	/** 같은 값을 한 번 더 적을 위치. 없으면 null */
+	@Column(name = "pdf_page_2")
+	private Integer pdfPage2;
+
+	@Column(name = "pos_x_2", precision = 10, scale = 2)
+	private BigDecimal posX2;
+
+	@Column(name = "pos_y_2", precision = 10, scale = 2)
+	private BigDecimal posY2;
+
+	@Column(name = "pos_width_2", precision = 10, scale = 2)
+	private BigDecimal posWidth2;
+
+	@Column(name = "pos_height_2", precision = 10, scale = 2)
+	private BigDecimal posHeight2;
 
 	@Column(name = "sort_order", nullable = false)
 	private int sortOrder = 0;
@@ -191,6 +214,18 @@ public class DatasheetItem {
 		this.sortOrder = sortOrder;
 	}
 
+	public void updateActiveWhen(Long itemId, Integer slotIndex) {
+		this.activeWhenItemId = itemId;
+		this.activeWhenSlotIndex = slotIndex;
+	}
+
+	public void clearActiveWhenIfSource(Long sourceItemId) {
+		if (sourceItemId != null && sourceItemId.equals(this.activeWhenItemId)) {
+			this.activeWhenItemId = null;
+			this.activeWhenSlotIndex = null;
+		}
+	}
+
 	public void addSlot(DatasheetItemSlot slot) {
 		slots.add(slot);
 		slot.setItem(this);
@@ -259,6 +294,21 @@ public class DatasheetItem {
 		this.posY = posY;
 		this.posWidth = posWidth;
 		this.posHeight = posHeight;
+	}
+
+	/** 두 번째 위치. page 가 null 이면 지운다. */
+	public void updateSecondPosition(
+			Integer pdfPage,
+			BigDecimal posX,
+			BigDecimal posY,
+			BigDecimal posWidth,
+			BigDecimal posHeight
+	) {
+		this.pdfPage2 = pdfPage;
+		this.posX2 = posX;
+		this.posY2 = posY;
+		this.posWidth2 = posWidth;
+		this.posHeight2 = posHeight;
 	}
 
 	public void updateSortOrder(int sortOrder) {

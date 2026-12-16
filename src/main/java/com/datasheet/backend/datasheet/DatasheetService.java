@@ -148,6 +148,7 @@ public class DatasheetService {
 		Datasheet sheet = requireSheetWithItems(datasheetId);
 		validateSlots(request);
 		validateRangeRules(sheet, null, request);
+		validateActiveWhen(sheet, null, request);
 
 		int nextNo = sheet.getItems().stream()
 				.mapToInt(DatasheetItem::getItemNo)
@@ -188,6 +189,8 @@ public class DatasheetService {
 		}
 		replaceSlots(item, request.getSlots());
 		replaceRangeRules(item, request.getRangeRules());
+		item.updateActiveWhen(request.getActiveWhenItemId(), request.getActiveWhenSlotIndex());
+		applySecondPosition(item, request);
 		sheet.addItem(item);
 		datasheetRepository.saveAndFlush(sheet);
 		return DatasheetItemResponse.from(item);
@@ -199,6 +202,7 @@ public class DatasheetService {
 		DatasheetItem item = requireItem(sheet, itemId);
 		validateSlots(request);
 		validateRangeRules(sheet, itemId, request);
+		validateActiveWhen(sheet, itemId, request);
 
 		int sortOrder = request.getSortOrder() != null ? request.getSortOrder() : item.getSortOrder();
 		item.updateMeta(
@@ -232,6 +236,8 @@ public class DatasheetService {
 		}
 		replaceSlots(item, request.getSlots());
 		replaceRangeRules(item, request.getRangeRules());
+		item.updateActiveWhen(request.getActiveWhenItemId(), request.getActiveWhenSlotIndex());
+		applySecondPosition(item, request);
 		datasheetRepository.flush();
 		return DatasheetItemResponse.from(item);
 	}
@@ -246,6 +252,7 @@ public class DatasheetService {
 				continue;
 			}
 			other.getRangeRules().removeIf(rule -> itemId.equals(rule.getDependsOnItemId()));
+			other.clearActiveWhenIfSource(itemId);
 		}
 		sheet.removeItem(item);
 	}
@@ -393,6 +400,38 @@ public class DatasheetService {
 		return request.getSlots() == null ? 0 : request.getSlots().size();
 	}
 
+	/** 배열 항목은 슬롯마다 값이 다르므로 두 번째 위치를 두지 않는다. */
+	private void applySecondPosition(DatasheetItem item, DatasheetItemUpsertRequest request) {
+		if (request.isArray()) {
+			item.updateSecondPosition(null, null, null, null, null);
+			return;
+		}
+		boolean any = request.getPdfPage2() != null
+				|| request.getPosX2() != null
+				|| request.getPosY2() != null
+				|| request.getPosWidth2() != null
+				|| request.getPosHeight2() != null;
+		if (!any) {
+			item.updateSecondPosition(null, null, null, null, null);
+			return;
+		}
+		if (request.getPdfPage2() == null || request.getPdfPage2() < 1
+				|| request.getPosX2() == null || request.getPosY2() == null) {
+			throw new BusinessException(
+					"INVALID_SECOND_POSITION",
+					"두 번째 위치는 페이지와 좌표를 모두 지정하세요.",
+					HttpStatus.BAD_REQUEST
+			);
+		}
+		item.updateSecondPosition(
+				request.getPdfPage2(),
+				request.getPosX2(),
+				request.getPosY2(),
+				request.getPosWidth2(),
+				request.getPosHeight2()
+		);
+	}
+
 	private void validateSlots(DatasheetItemUpsertRequest request) {
 		List<DatasheetItemSlotRequest> slots = request.getSlots();
 		if (!request.isArray()) {
@@ -522,6 +561,58 @@ public class DatasheetService {
 						HttpStatus.BAD_REQUEST
 				);
 			}
+		}
+	}
+
+	private void validateActiveWhen(Datasheet sheet, Long selfItemId, DatasheetItemUpsertRequest request) {
+		Long sourceId = request.getActiveWhenItemId();
+		Integer slotIndex = request.getActiveWhenSlotIndex();
+		if (sourceId == null && slotIndex == null) {
+			return;
+		}
+		if (sourceId == null || slotIndex == null) {
+			throw new BusinessException(
+					"INVALID_ACTIVE_WHEN",
+					"검사 조건은 기준 항목과 슬롯을 함께 지정해주세요.",
+					HttpStatus.BAD_REQUEST
+			);
+		}
+		if (selfItemId != null && selfItemId.equals(sourceId)) {
+			throw new BusinessException(
+					"INVALID_ACTIVE_WHEN",
+					"자기 자신을 검사 조건으로 지정할 수 없습니다.",
+					HttpStatus.BAD_REQUEST
+			);
+		}
+
+		DatasheetItem source = sheet.getItems().stream()
+				.filter(i -> sourceId.equals(i.getId()))
+				.findFirst()
+				.orElseThrow(() -> new BusinessException(
+						"INVALID_ACTIVE_WHEN",
+						"검사 조건의 기준 항목을 찾을 수 없습니다.",
+						HttpStatus.BAD_REQUEST
+				));
+
+		if (!source.isArray()
+				|| (source.getInputType() != InputType.CIRCLE
+				&& source.getInputType() != InputType.CHECK
+				&& source.getInputType() != InputType.OK_NG)) {
+			throw new BusinessException(
+					"INVALID_ACTIVE_WHEN",
+					"검사 조건의 기준 항목은 동그라미/체크/OK_NG 배열 항목이어야 합니다.",
+					HttpStatus.BAD_REQUEST
+			);
+		}
+
+		boolean slotExists = source.getSlots().stream()
+				.anyMatch(s -> s.getSlotIndex() == slotIndex);
+		if (!slotExists) {
+			throw new BusinessException(
+					"INVALID_ACTIVE_WHEN",
+					"기준 항목에 슬롯 인덱스 " + slotIndex + " 가 없습니다.",
+					HttpStatus.BAD_REQUEST
+			);
 		}
 	}
 

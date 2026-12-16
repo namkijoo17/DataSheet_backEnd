@@ -54,3 +54,7 @@ Thumbs.db
 ### Local datasheet files ###
 storage/datasheets/*
 !storage/datasheets/.gitkeep
+
+### Local inspection result files ###
+storage/inspections/*
+!storage/inspections/.gitkeep
