@@ -3,7 +3,9 @@ package com.datasheet.backend.inspection;
 import com.datasheet.backend.common.BusinessException;
 import com.datasheet.backend.datasheet.Datasheet;
 import com.datasheet.backend.datasheet.DatasheetItem;
+import com.datasheet.backend.datasheet.DatasheetItemSlot;
 import com.datasheet.backend.datasheet.DatasheetRepository;
+import com.datasheet.backend.datasheet.InputType;
 import com.datasheet.backend.file.InspectionFileService;
 import com.datasheet.backend.inspection.dto.InspectionAnswerRequest;
 import com.datasheet.backend.inspection.dto.InspectionBasicRequest;
@@ -20,9 +22,12 @@ import org.springframework.core.io.Resource;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -278,8 +283,22 @@ public class InspectionService {
 	}
 
 	private InspectionSummaryResponse toSummary(Inspection inspection) {
-		Set<Long> inspectionItemIds = inspection.getDatasheet().getItems().stream()
+		Map<Long, DatasheetItem> itemsById = inspection.getDatasheet().getItems().stream()
+				.collect(Collectors.toMap(
+						DatasheetItem::getId,
+						Function.identity(),
+						(existing, ignored) -> existing
+				));
+		Map<Long, InspectionAnswer> answersByItemId = inspection.getAnswers().stream()
+				.collect(Collectors.toMap(
+						InspectionAnswer::getDatasheetItemId,
+						Function.identity(),
+						(existing, ignored) -> existing
+				));
+		// 검사 화면과 같이, 사양 조건에 맞지 않아 숨긴 항목은 진행률에서 뺀다
+		Set<Long> inspectionItemIds = itemsById.values().stream()
 				.filter(InspectionService::isInspectionItem)
+				.filter(item -> isItemActive(item, itemsById, answersByItemId))
 				.map(DatasheetItem::getId)
 				.collect(Collectors.toSet());
 		// 디버깅 모드: 선택하지 않은 항목(SKIP)은 진행률 분모·분자에서 뺀다
@@ -327,6 +346,43 @@ public class InspectionService {
 			return false;
 		}
 		return item.isInspectionItem();
+	}
+
+	/** 프론트(active-when.ts)와 같은 규칙. 조건이 없으면 항상 대상 */
+	private static boolean isItemActive(
+			DatasheetItem item,
+			Map<Long, DatasheetItem> itemsById,
+			Map<Long, InspectionAnswer> answersByItemId
+	) {
+		if (item.getActiveWhenItemId() == null || item.getActiveWhenSlotIndex() == null) {
+			return true;
+		}
+		DatasheetItem source = itemsById.get(item.getActiveWhenItemId());
+		if (source == null) {
+			return true;
+		}
+		return selectedSlotIndexes(source, answersByItemId.get(source.getId()))
+				.contains(item.getActiveWhenSlotIndex());
+	}
+
+	private static List<Integer> selectedSlotIndexes(DatasheetItem item, InspectionAnswer answer) {
+		if (answer == null || answer.isSkipped()) {
+			return List.of();
+		}
+		if (item.getInputType() == InputType.CHECK) {
+			List<Integer> selected = new ArrayList<>();
+			for (DatasheetItemSlot slot : item.getSlots()) {
+				String value = answer.getSlotValues().get(slot.getSlotIndex());
+				if (value != null && !value.isBlank()) {
+					selected.add(slot.getSlotIndex());
+				}
+			}
+			return selected;
+		}
+		if (answer.getSlotIndex() == null) {
+			return List.of();
+		}
+		return List.of(answer.getSlotIndex());
 	}
 
 	private static boolean isEmpty(InspectionAnswerRequest request) {
