@@ -11,8 +11,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build jar
-        run: .\gradlew.bat bootJar --no-daemon
+        shell: cmd
+        run: gradlew.bat bootJar --no-daemon
 
       - name: Restart app
-        shell: powershell
+        shell: cmd
         run: powershell -ExecutionPolicy Bypass -File .\scripts\deploy-windows.ps1
