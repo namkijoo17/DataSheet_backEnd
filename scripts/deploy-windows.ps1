@@ -72,12 +72,13 @@ Write-Host "Java: $javaPath"
 Write-Host "설정: $configFile"
 Write-Host "작업 폴더: $workingDir"
 
-Start-Process -FilePath $javaPath `
-	-ArgumentList @("-jar", $jarTarget, "--spring.config.additional-location=$configUri") `
-	-WorkingDirectory $workingDir `
-	-RedirectStandardOutput $logFile `
-	-RedirectStandardError $errorLogFile `
-	-WindowStyle Hidden
+# Actions runner가 작업 종료 시 자식 프로세스를 끄지 않도록 분리해서 실행한다
+$startCmd = "cmd.exe /c cd /d `"$workingDir`" && `"$javaPath`" -jar `"$jarTarget`" --spring.config.additional-location=$configUri >> `"$logFile`" 2>> `"$errorLogFile`""
+$created = ([wmiclass]"Win32_Process").Create($startCmd)
+if ($created.ReturnValue -ne 0) {
+	throw "앱 시작에 실패했습니다. Win32_Process 코드: $($created.ReturnValue)"
+}
+Write-Host "앱 프로세스 시작: $($created.ProcessId)"
 
 $ready = $false
 for ($i = 0; $i -lt 30; $i++) {
