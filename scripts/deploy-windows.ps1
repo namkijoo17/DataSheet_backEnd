@@ -73,12 +73,23 @@ Write-Host "설정: $configFile"
 Write-Host "작업 폴더: $workingDir"
 
 # Actions runner가 작업 종료 시 자식 프로세스를 끄지 않도록 분리해서 실행한다
-$startCmd = "cmd.exe /c cd /d `"$workingDir`" && `"$javaPath`" -jar `"$jarTarget`" --spring.config.additional-location=$configUri >> `"$logFile`" 2>> `"$errorLogFile`""
-$created = ([wmiclass]"Win32_Process").Create($startCmd)
+$launcher = Join-Path $deployDir "start-app.cmd"
+@(
+	"@echo off"
+	"cd /d `"$workingDir`""
+	"`"$javaPath`" -jar `"$jarTarget`" --spring.config.additional-location=$configUri >> `"$logFile`" 2>> `"$errorLogFile`""
+) | Set-Content -Path $launcher -Encoding ASCII
+
+$created = ([wmiclass]"Win32_Process").Create("cmd.exe /c `"$launcher`"")
 if ($created.ReturnValue -ne 0) {
 	throw "앱 시작에 실패했습니다. Win32_Process 코드: $($created.ReturnValue)"
 }
 Write-Host "앱 프로세스 시작: $($created.ProcessId)"
+Start-Sleep -Seconds 3
+$started = Get-Process -Id $created.ProcessId -ErrorAction SilentlyContinue
+if (-not $started) {
+	Write-Host "시작 프로세스가 바로 종료되었습니다."
+}
 
 $ready = $false
 for ($i = 0; $i -lt 30; $i++) {
@@ -95,6 +106,10 @@ for ($i = 0; $i -lt 30; $i++) {
 }
 
 if (-not $ready) {
+	Write-Host "----- app.log -----"
+	if (Test-Path $logFile) { Get-Content $logFile -Tail 40 }
+	Write-Host "----- app-error.log -----"
+	if (Test-Path $errorLogFile) { Get-Content $errorLogFile -Tail 40 }
 	throw "앱이 포트 $port 에서 응답하지 않습니다. 로그: $logFile / $errorLogFile"
 }
 
