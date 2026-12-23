@@ -9,23 +9,38 @@ $logFile = Join-Path $deployDir "app.log"
 $errorLogFile = Join-Path $deployDir "app-error.log"
 $port = 8080
 
+function Get-JavaMajorVersion([string]$javaExe) {
+	$previous = $ErrorActionPreference
+	$ErrorActionPreference = "Continue"
+	$output = & $javaExe -version 2>&1 | Out-String
+	$ErrorActionPreference = $previous
+	if ($output -match 'version "1\.(\d+)') {
+		return [int]$Matches[1]
+	}
+	if ($output -match 'version "(\d+)') {
+		return [int]$Matches[1]
+	}
+	return 0
+}
+
 function Resolve-JavaPath {
+	$candidates = New-Object System.Collections.Generic.List[string]
+	if ($env:JAVA_HOME) {
+		$candidates.Add((Join-Path $env:JAVA_HOME "bin\java.exe"))
+	}
 	$javaCmd = Get-Command java -ErrorAction SilentlyContinue
 	if ($javaCmd) {
-		return $javaCmd.Source
+		$candidates.Add($javaCmd.Source)
 	}
-	if ($env:JAVA_HOME) {
-		$candidate = Join-Path $env:JAVA_HOME "bin\java.exe"
-		if (Test-Path $candidate) {
+	Get-ChildItem "C:\Program Files\Java","C:\Program Files\Eclipse Adoptium","C:\Program Files\Microsoft","C:\Program Files\Amazon Corretto" -Filter java.exe -Recurse -ErrorAction SilentlyContinue |
+		ForEach-Object { $candidates.Add($_.FullName) }
+
+	foreach ($candidate in ($candidates | Select-Object -Unique)) {
+		if ((Test-Path $candidate) -and (Get-JavaMajorVersion $candidate) -ge 17) {
 			return $candidate
 		}
 	}
-	$found = Get-ChildItem "C:\Program Files\Java","C:\Program Files\Eclipse Adoptium","C:\Program Files\Microsoft" -Filter java.exe -Recurse -ErrorAction SilentlyContinue |
-		Select-Object -First 1 -ExpandProperty FullName
-	if ($found) {
-		return $found
-	}
-	throw "java.exe를 찾을 수 없습니다. 회사 서버에 JDK 17을 설치하고 PATH에 추가하세요."
+	throw "JDK 17 이상 java.exe를 찾을 수 없습니다. 회사 서버에 JDK 17을 설치하세요."
 }
 
 if (-not (Test-Path $jarSource)) {
