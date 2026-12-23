@@ -46,14 +46,14 @@ function Find-JdkHome {
 		}
 	}
 
-	foreach ($home in ($homes | Select-Object -Unique)) {
-		$javaExe = Join-Path $home "bin\java.exe"
+	foreach ($jdkDir in ($homes | Select-Object -Unique)) {
+		$javaExe = Join-Path $jdkDir "bin\java.exe"
 		if (-not (Test-Path $javaExe)) {
 			continue
 		}
 		$major = Get-JavaMajorVersion $javaExe
 		if ($major -ge 17) {
-			return $home
+			return $jdkDir
 		}
 	}
 
