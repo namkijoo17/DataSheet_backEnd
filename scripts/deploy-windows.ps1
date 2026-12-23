@@ -52,16 +52,42 @@ if (-not (Test-Path $configFile)) {
 
 New-Item -ItemType Directory -Force -Path $deployDir | Out-Null
 
-$listeners = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
-foreach ($listener in $listeners) {
-	$processId = $listener.OwningProcess
-	if ($processId -and $processId -ne 0) {
-		Write-Host "포트 $port 프로세스 종료: $processId"
-		Stop-Process -Id $processId -Force -ErrorAction SilentlyContinue
+function Get-PortProcessIds([int]$listenPort) {
+	$processIds = New-Object System.Collections.Generic.List[int]
+	$listeners = Get-NetTCPConnection -LocalPort $listenPort -State Listen -ErrorAction SilentlyContinue
+	foreach ($listener in $listeners) {
+		if ($listener.OwningProcess -and $listener.OwningProcess -ne 0) {
+			$processIds.Add([int]$listener.OwningProcess)
+		}
 	}
+
+	$netstat = netstat -ano | Select-String ":$listenPort\s+.+LISTENING"
+	foreach ($line in $netstat) {
+		if ($line -match '\s+(\d+)\s*$') {
+			$processIds.Add([int]$Matches[1])
+		}
+	}
+
+	return $processIds | Select-Object -Unique
 }
 
-Start-Sleep -Seconds 2
+for ($attempt = 0; $attempt -lt 10; $attempt++) {
+	$portProcessIds = @(Get-PortProcessIds $port)
+	if ($portProcessIds.Count -eq 0) {
+		break
+	}
+	foreach ($processId in $portProcessIds) {
+		Write-Host "포트 $port 프로세스 종료: $processId"
+		Stop-Process -Id $processId -Force -ErrorAction SilentlyContinue
+		& taskkill.exe /F /PID $processId | Out-Null
+	}
+	Start-Sleep -Seconds 2
+}
+
+$remaining = @(Get-PortProcessIds $port)
+if ($remaining.Count -gt 0) {
+	throw "포트 $port 를 비우지 못했습니다. PID: $($remaining -join ', ')"
+}
 Copy-Item $jarSource $jarTarget -Force
 
 $javaPath = Resolve-JavaPath
